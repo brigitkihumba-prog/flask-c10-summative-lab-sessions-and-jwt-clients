@@ -32,13 +32,13 @@ def login_required(function):
         user_id = session.get("user_id")
 
         if not user_id:
-            return jsonify({"error": "Please log in first"}), 401
+            return jsonify({"errors": "Please log in first"}), 401
 
         user = db.session.get(User, user_id)
 
         if not user:
             session.pop("user_id", None)
-            return jsonify({"error": "Please log in first"}), 401
+            return jsonify({"errors": "Please log in first"}), 401
 
         g.current_user = user
         return function(*args, **kwargs)
@@ -53,12 +53,15 @@ def signup():
 
     username = data.get("username")
     password = data.get("password")
+    password_confirmation = data.get("password_confirmation")
 
     if not username or not password:
-        return jsonify({"error": "Username and password are required"}), 400
+        return jsonify({"errors": "Username and password are required"}), 400
+    if password != password_confirmation:({"errors": ["Passwords do not match"]}), 400
+
 
     if User.query.filter_by(username=username).first():
-        return jsonify({"error": "Username already exists"}), 409
+        return jsonify({"errors": "Username already exists"}), 409
 
     user = User(username=username)
     user.set_password(password)
@@ -92,7 +95,7 @@ def login():
             "username": user.username
         }), 200
 
-    return jsonify({"error": "Invalid username or password"}), 401
+    return jsonify({"errors": "Invalid username or password"}), 401
 
 
 # LOGOUT
@@ -114,7 +117,7 @@ def check_session():
             "username": user.username
         }), 200
 
-    return jsonify({"error": "Not logged in"}), 401
+    return jsonify({"errors": "Not logged in"}), 401
 
 
 # CREATE TASK
@@ -126,7 +129,7 @@ def create_task():
     title = data.get("title")
 
     if not title:
-        return jsonify({"error": "Task title is required"}), 400
+        return jsonify({"errors": "Task title is required"}), 400
 
     task = Task(
         title=title,
@@ -155,7 +158,7 @@ def get_tasks():
     per_page = request.args.get("per_page", 5, type=int)
 
     if page < 1 or per_page < 1 or per_page > 100:
-        return jsonify({"error": "Invalid pagination values"}), 400
+        return jsonify({"errors": "Invalid pagination values"}), 400
 
     query = Task.query.filter_by(user_id=g.current_user.id)
 
@@ -192,13 +195,13 @@ def update_task(task_id):
     ).first()
 
     if not task:
-        return jsonify({"error": "Task not found"}), 404
+        return jsonify({"errors": "Task not found"}), 404
 
     data = request.get_json(silent=True) or {}
 
     if "title" in data:
         if not data["title"]:
-            return jsonify({"error": "Title cannot be empty"}), 400
+            return jsonify({"errors": "Title cannot be empty"}), 400
         task.title = data["title"]
 
     if "description" in data:
@@ -206,7 +209,7 @@ def update_task(task_id):
 
     if "completed" in data:
         if not isinstance(data["completed"], bool):
-            return jsonify({"error": "Completed must be true or false"}), 400
+            return jsonify({"errors": "Completed must be true or false"}), 400
         task.completed = data["completed"]
 
     db.session.commit()
@@ -230,7 +233,7 @@ def delete_task(task_id):
     ).first()
 
     if not task:
-        return jsonify({"error": "Task not found"}), 404
+        return jsonify({"errors": "Task not found"}), 404
 
     db.session.delete(task)
     db.session.commit()
